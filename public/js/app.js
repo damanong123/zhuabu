@@ -170,9 +170,12 @@ function initNavigation() {
     const navItems = document.querySelectorAll('.nav-item');
     
     navItems.forEach(item => {
-        item.addEventListener('click', function() {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
             const module = this.dataset.module;
-            navigateToModule(module);
+            if (module) {
+                navigateToModule(module);
+            }
         });
     });
 }

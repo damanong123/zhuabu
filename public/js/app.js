@@ -2,142 +2,250 @@ const API_BASE = '';
 let currentUserId = localStorage.getItem('userId');
 let currentUsername = localStorage.getItem('username');
 
+console.log('=== 应用初始化 ===');
+console.log('当前路径:', window.location.pathname);
+console.log('当前用户ID:', currentUserId);
+console.log('当前用户名:', currentUsername);
+
 document.addEventListener('DOMContentLoaded', function() {
-    const path = window.location.pathname;
+    console.log('DOMContentLoaded 事件触发');
     
-    if (path.includes('login.html') || path === '/' || path === '') {
-        initLoginPage();
-    } else if (path.includes('index.html')) {
-        if (!currentUserId) {
-            window.location.href = 'login.html';
-            return;
+    try {
+        const hasLogoutBtn = document.getElementById('logout-btn') !== null;
+        const hasCurrentUser = document.getElementById('current-user') !== null;
+        const hasLoginTab = document.getElementById('login-tab') !== null;
+        const hasRegisterTab = document.getElementById('register-tab') !== null;
+        
+        console.log('页面元素检测:');
+        console.log('  - 退出按钮:', hasLogoutBtn);
+        console.log('  - 当前用户:', hasCurrentUser);
+        console.log('  - 登录标签:', hasLoginTab);
+        console.log('  - 注册标签:', hasRegisterTab);
+        
+        const isMainPage = hasLogoutBtn || hasCurrentUser;
+        const isLoginPage = hasLoginTab || hasRegisterTab;
+        
+        console.log('判断结果:');
+        console.log('  - 是否主页:', isMainPage);
+        console.log('  - 是否登录页面:', isLoginPage);
+        
+        if (isMainPage) {
+            console.log('检测到主页元素，正在初始化主页...');
+            if (!currentUserId) {
+                console.log('未登录，跳转到登录页面');
+                window.location.href = 'login.html';
+                return;
+            }
+            initMainPage();
+        } else if (isLoginPage) {
+            console.log('检测到登录页面元素，正在初始化登录页面...');
+            initLoginPage();
+        } else {
+            console.log('无法确定页面类型，尝试根据URL判断...');
+            const path = window.location.pathname;
+            const pathIsLoginPage = path.includes('login.html') || path === '/' || path === '';
+            const pathIsIndexPage = path.includes('index.html');
+            
+            if (pathIsIndexPage) {
+                console.log('URL判断为主页，正在初始化主页...');
+                if (!currentUserId) {
+                    console.log('未登录，跳转到登录页面');
+                    window.location.href = 'login.html';
+                    return;
+                }
+                initMainPage();
+            } else {
+                console.log('URL判断为登录页面，正在初始化登录页面...');
+                initLoginPage();
+            }
         }
-        initMainPage();
+    } catch (error) {
+        console.error('初始化过程中发生错误:', error);
     }
 });
 
 function initLoginPage() {
-    const loginTab = document.getElementById('login-tab');
-    const registerTab = document.getElementById('register-tab');
-    const loginForm = document.getElementById('login-form');
-    const registerForm = document.getElementById('register-form');
-    const messageEl = document.getElementById('message');
+    console.log('initLoginPage() 开始执行');
     
-    if (loginTab && registerTab) {
-        loginTab.addEventListener('click', function() {
-            switchTab('login');
-        });
+    try {
+        const loginTab = document.getElementById('login-tab');
+        const registerTab = document.getElementById('register-tab');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const messageEl = document.getElementById('message');
         
-        registerTab.addEventListener('click', function() {
-            switchTab('register');
-        });
-    }
-    
-    if (loginForm) {
-        loginForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
+        console.log('登录标签:', loginTab ? '存在' : '不存在');
+        console.log('注册标签:', registerTab ? '存在' : '不存在');
+        console.log('登录表单:', loginForm ? '存在' : '不存在');
+        console.log('注册表单:', registerForm ? '存在' : '不存在');
+        
+        if (loginTab && registerTab) {
+            loginTab.addEventListener('click', function(e) {
+                console.log('登录标签被点击');
+                e.preventDefault();
+                switchTab('login');
+            });
             
-            const username = document.getElementById('login-username').value.trim();
-            const password = document.getElementById('login-password').value;
-            
-            if (!username || !password) {
-                showMessage(messageEl, '请输入用户名和密码', 'error');
-                return;
-            }
-            
-            try {
-                const response = await fetch(`${API_BASE}/api/login`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ username, password })
-                });
+            registerTab.addEventListener('click', function(e) {
+                console.log('注册标签被点击');
+                e.preventDefault();
+                switchTab('register');
+            });
+        }
+        
+        if (loginForm) {
+            loginForm.addEventListener('submit', async function(e) {
+                console.log('登录表单提交');
+                e.preventDefault();
                 
-                const data = await response.json();
+                const usernameInput = document.getElementById('login-username');
+                const passwordInput = document.getElementById('login-password');
                 
-                if (data.success) {
-                    localStorage.setItem('userId', data.userId);
-                    localStorage.setItem('username', username);
-                    showMessage(messageEl, '登录成功，正在跳转...', 'success');
-                    setTimeout(() => {
-                        window.location.href = 'index.html';
-                    }, 1000);
-                } else {
-                    showMessage(messageEl, data.message, 'error');
+                if (!usernameInput || !passwordInput) {
+                    showMessage(messageEl, '表单元素缺失', 'error');
+                    return;
                 }
-            } catch (error) {
-                showMessage(messageEl, '网络错误，请稍后重试', 'error');
-                console.error('Login error:', error);
-            }
-        });
-    }
-    
-    if (registerForm) {
-        registerForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const username = document.getElementById('register-username').value.trim();
-            const password = document.getElementById('register-password').value;
-            const confirmPassword = document.getElementById('register-confirm-password').value;
-            
-            if (!username || !password || !confirmPassword) {
-                showMessage(messageEl, '请填写所有字段', 'error');
-                return;
-            }
-            
-            if (password !== confirmPassword) {
-                showMessage(messageEl, '两次输入的密码不一致', 'error');
-                return;
-            }
-            
-            try {
-                const response = await fetch(`${API_BASE}/api/register`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ username, password })
-                });
                 
-                const data = await response.json();
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value;
                 
-                if (data.success) {
-                    showMessage(messageEl, '注册成功！请使用新账号登录', 'success');
-                    switchTab('login');
-                    document.getElementById('login-username').value = username;
-                } else {
-                    showMessage(messageEl, data.message, 'error');
+                console.log('登录尝试 - 用户名:', username);
+                
+                if (!username || !password) {
+                    showMessage(messageEl, '请输入用户名和密码', 'error');
+                    return;
                 }
-            } catch (error) {
-                showMessage(messageEl, '网络错误，请稍后重试', 'error');
-                console.error('Register error:', error);
-            }
-        });
+                
+                try {
+                    console.log('正在发送登录请求...');
+                    const response = await fetch(`${API_BASE}/api/login`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ username, password })
+                    });
+                    
+                    console.log('登录响应状态:', response.status);
+                    const data = await response.json();
+                    console.log('登录响应数据:', data);
+                    
+                    if (data.success) {
+                        localStorage.setItem('userId', data.userId);
+                        localStorage.setItem('username', username);
+                        showMessage(messageEl, '登录成功，正在跳转...', 'success');
+                        setTimeout(() => {
+                            window.location.href = 'index.html';
+                        }, 1000);
+                    } else {
+                        showMessage(messageEl, data.message, 'error');
+                    }
+                } catch (error) {
+                    console.error('登录请求错误:', error);
+                    showMessage(messageEl, '网络错误，请稍后重试', 'error');
+                }
+            });
+        }
+        
+        if (registerForm) {
+            registerForm.addEventListener('submit', async function(e) {
+                console.log('注册表单提交');
+                e.preventDefault();
+                
+                const usernameInput = document.getElementById('register-username');
+                const passwordInput = document.getElementById('register-password');
+                const confirmPasswordInput = document.getElementById('register-confirm-password');
+                
+                if (!usernameInput || !passwordInput || !confirmPasswordInput) {
+                    showMessage(messageEl, '表单元素缺失', 'error');
+                    return;
+                }
+                
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value;
+                const confirmPassword = confirmPasswordInput.value;
+                
+                console.log('注册尝试 - 用户名:', username);
+                
+                if (!username || !password || !confirmPassword) {
+                    showMessage(messageEl, '请填写所有字段', 'error');
+                    return;
+                }
+                
+                if (password !== confirmPassword) {
+                    showMessage(messageEl, '两次输入的密码不一致', 'error');
+                    return;
+                }
+                
+                try {
+                    console.log('正在发送注册请求...');
+                    const response = await fetch(`${API_BASE}/api/register`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ username, password })
+                    });
+                    
+                    console.log('注册响应状态:', response.status);
+                    const data = await response.json();
+                    console.log('注册响应数据:', data);
+                    
+                    if (data.success) {
+                        showMessage(messageEl, '注册成功！请使用新账号登录', 'success');
+                        switchTab('login');
+                        if (document.getElementById('login-username')) {
+                            document.getElementById('login-username').value = username;
+                        }
+                    } else {
+                        showMessage(messageEl, data.message, 'error');
+                    }
+                } catch (error) {
+                    console.error('注册请求错误:', error);
+                    showMessage(messageEl, '网络错误，请稍后重试', 'error');
+                }
+            });
+        }
+        
+        console.log('initLoginPage() 执行完成');
+    } catch (error) {
+        console.error('initLoginPage() 执行过程中发生错误:', error);
     }
 }
 
 function switchTab(tab) {
-    const loginTab = document.getElementById('login-tab');
-    const registerTab = document.getElementById('register-tab');
-    const loginForm = document.getElementById('login-form');
-    const registerForm = document.getElementById('register-form');
+    console.log('switchTab() 被调用，目标:', tab);
     
-    if (tab === 'login') {
-        loginTab.classList.add('active');
-        registerTab.classList.remove('active');
-        loginForm.classList.add('active');
-        registerForm.classList.remove('active');
-    } else {
-        loginTab.classList.remove('active');
-        registerTab.classList.add('active');
-        loginForm.classList.remove('active');
-        registerForm.classList.add('active');
+    try {
+        const loginTab = document.getElementById('login-tab');
+        const registerTab = document.getElementById('register-tab');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        
+        if (tab === 'login') {
+            if (loginTab) loginTab.classList.add('active');
+            if (registerTab) registerTab.classList.remove('active');
+            if (loginForm) loginForm.classList.add('active');
+            if (registerForm) registerForm.classList.remove('active');
+        } else {
+            if (loginTab) loginTab.classList.remove('active');
+            if (registerTab) registerTab.classList.add('active');
+            if (loginForm) loginForm.classList.remove('active');
+            if (registerForm) registerForm.classList.add('active');
+        }
+    } catch (error) {
+        console.error('switchTab() 执行过程中发生错误:', error);
     }
 }
 
 function showMessage(element, text, type) {
-    if (!element) return;
+    if (!element) {
+        console.log('showMessage() - 元素不存在');
+        return;
+    }
+    
+    console.log('showMessage() - 类型:', type, '消息:', text);
+    
     element.textContent = text;
     element.className = `message ${type}`;
     element.style.display = 'block';
@@ -148,78 +256,164 @@ function showMessage(element, text, type) {
 }
 
 function initMainPage() {
-    document.getElementById('current-user').textContent = `欢迎，${currentUsername || '用户'}`;
+    console.log('=== initMainPage() 开始执行 ===');
     
-    document.getElementById('logout-btn').addEventListener('click', function() {
-        localStorage.removeItem('userId');
-        localStorage.removeItem('username');
-        window.location.href = 'login.html';
-    });
-    
-    initNavigation();
-    loadDashboardData();
-    initUtilitiesModule();
-    initMealsModule();
-    initPlansModule();
-    initWorkoutModule();
-    initBusesModule();
-    initDatesModule();
+    try {
+        const currentUserEl = document.getElementById('current-user');
+        const logoutBtn = document.getElementById('logout-btn');
+        
+        console.log('current-user 元素:', currentUserEl ? '存在' : '不存在');
+        console.log('logout-btn 元素:', logoutBtn ? '存在' : '不存在');
+        
+        if (currentUserEl) {
+            currentUserEl.textContent = `欢迎，${currentUsername || '用户'}`;
+            console.log('已设置欢迎文字');
+        } else {
+            console.error('警告：未找到 current-user 元素');
+        }
+        
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', function(e) {
+                console.log('退出按钮被点击');
+                e.preventDefault();
+                localStorage.removeItem('userId');
+                localStorage.removeItem('username');
+                console.log('已清除本地存储，跳转到登录页面');
+                window.location.href = 'login.html';
+            });
+            console.log('已绑定退出按钮点击事件');
+        } else {
+            console.error('警告：未找到 logout-btn 元素');
+        }
+        
+        console.log('正在初始化导航...');
+        initNavigation();
+        
+        console.log('正在加载仪表板数据...');
+        loadDashboardData();
+        
+        console.log('正在初始化各个模块...');
+        
+        try { initUtilitiesModule(); } catch (e) { console.error('初始化生活缴费模块错误:', e); }
+        try { initMealsModule(); } catch (e) { console.error('初始化餐食推荐模块错误:', e); }
+        try { initPlansModule(); } catch (e) { console.error('初始化今日规划模块错误:', e); }
+        try { initWorkoutModule(); } catch (e) { console.error('初始化健身日程模块错误:', e); }
+        try { initBusesModule(); } catch (e) { console.error('初始化公交提醒模块错误:', e); }
+        try { initDatesModule(); } catch (e) { console.error('初始化日期提醒模块错误:', e); }
+        
+        console.log('=== initMainPage() 执行完成 ===');
+    } catch (error) {
+        console.error('initMainPage() 执行过程中发生错误:', error);
+    }
 }
 
 function initNavigation() {
-    const navItems = document.querySelectorAll('.nav-item');
+    console.log('initNavigation() 开始执行');
     
-    navItems.forEach(item => {
-        item.addEventListener('click', function(e) {
-            e.preventDefault();
-            const module = this.dataset.module;
-            if (module) {
-                navigateToModule(module);
+    try {
+        const navItems = document.querySelectorAll('.nav-item');
+        console.log('找到的导航项数量:', navItems.length);
+        
+        if (navItems.length === 0) {
+            console.error('警告：未找到任何导航项！');
+            return;
+        }
+        
+        navItems.forEach((item, index) => {
+            const moduleName = item.dataset.module;
+            console.log(`导航项 ${index}:`, moduleName);
+            
+            item.addEventListener('click', function(e) {
+                console.log(`导航项被点击: ${moduleName}`);
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const module = this.dataset.module;
+                if (module) {
+                    console.log(`正在导航到模块: ${module}`);
+                    navigateToModule(module);
+                } else {
+                    console.error('导航项没有 data-module 属性');
+                }
+            });
+            
+            const icon = item.querySelector('.nav-icon');
+            const text = item.querySelector('.nav-text');
+            
+            if (icon) {
+                icon.style.cursor = 'pointer';
+            }
+            if (text) {
+                text.style.cursor = 'pointer';
             }
         });
-    });
+        
+        console.log('initNavigation() 执行完成');
+    } catch (error) {
+        console.error('initNavigation() 执行过程中发生错误:', error);
+    }
 }
 
 function navigateToModule(moduleName) {
-    const navItems = document.querySelectorAll('.nav-item');
-    const modules = document.querySelectorAll('.module');
+    console.log('navigateToModule() 被调用，目标:', moduleName);
     
-    navItems.forEach(item => {
-        item.classList.remove('active');
-        if (item.dataset.module === moduleName) {
-            item.classList.add('active');
+    try {
+        const navItems = document.querySelectorAll('.nav-item');
+        const modules = document.querySelectorAll('.module');
+        
+        console.log('导航项数量:', navItems.length);
+        console.log('模块数量:', modules.length);
+        
+        navItems.forEach(item => {
+            item.classList.remove('active');
+            if (item.dataset.module === moduleName) {
+                item.classList.add('active');
+                console.log('已激活导航项:', moduleName);
+            }
+        });
+        
+        modules.forEach(module => {
+            module.classList.remove('active');
+            if (module.id === `module-${moduleName}`) {
+                module.classList.add('active');
+                console.log('已显示模块:', module.id);
+            }
+        });
+        
+        if (moduleName === 'dashboard') {
+            loadDashboardData();
         }
-    });
-    
-    modules.forEach(module => {
-        module.classList.remove('active');
-        if (module.id === `module-${moduleName}`) {
-            module.classList.add('active');
-        }
-    });
-    
-    if (moduleName === 'dashboard') {
-        loadDashboardData();
+        
+        console.log('navigateToModule() 执行完成');
+    } catch (error) {
+        console.error('navigateToModule() 执行过程中发生错误:', error);
     }
 }
 
 async function loadDashboardData() {
+    console.log('loadDashboardData() 开始执行');
+    
     try {
         const response = await fetch(`${API_BASE}/api/dates/today`);
         const data = await response.json();
+        
+        console.log('仪表板数据:', data);
         
         if (data.success) {
             renderTodayDates(data.today);
             renderUpcomingDates(data.upcoming);
         }
     } catch (error) {
-        console.error('Load dashboard data error:', error);
+        console.error('loadDashboardData() 执行过程中发生错误:', error);
     }
 }
 
 function renderTodayDates(dates) {
     const container = document.getElementById('today-dates');
-    if (!container) return;
+    if (!container) {
+        console.log('renderTodayDates() - 容器不存在');
+        return;
+    }
     
     if (dates.length === 0) {
         container.innerHTML = '<p class="empty-state">今天没有重要日期</p>';
@@ -239,7 +433,10 @@ function renderTodayDates(dates) {
 
 function renderUpcomingDates(dates) {
     const container = document.getElementById('upcoming-dates');
-    if (!container) return;
+    if (!container) {
+        console.log('renderUpcomingDates() - 容器不存在');
+        return;
+    }
     
     if (dates.length === 0) {
         container.innerHTML = '<p class="empty-state">暂无即将到来的日期</p>';
@@ -267,50 +464,73 @@ function getMonthName(monthNum) {
 }
 
 function initUtilitiesModule() {
-    const locationForm = document.getElementById('location-form');
-    const messageEl = document.getElementById('utilities-message');
+    console.log('initUtilitiesModule() 开始执行');
     
-    loadSavedLocation();
-    
-    if (locationForm) {
-        locationForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const province = document.getElementById('province').value.trim();
-            const city = document.getElementById('city').value.trim();
-            const district = document.getElementById('district').value.trim();
-            const address = document.getElementById('address').value.trim();
-            
-            const location = {
-                province,
-                city,
-                district,
-                address,
-                fullAddress: `${province}${city}${district}${address}`
-            };
-            
-            try {
-                const response = await fetch(`${API_BASE}/api/location`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ userId: currentUserId, location })
-                });
+    try {
+        const locationForm = document.getElementById('location-form');
+        const messageEl = document.getElementById('utilities-message');
+        
+        loadSavedLocation();
+        
+        if (locationForm) {
+            console.log('位置表单存在，绑定提交事件');
+            locationForm.addEventListener('submit', async function(e) {
+                console.log('位置表单提交');
+                e.preventDefault();
                 
-                const data = await response.json();
+                const provinceInput = document.getElementById('province');
+                const cityInput = document.getElementById('city');
+                const districtInput = document.getElementById('district');
+                const addressInput = document.getElementById('address');
                 
-                if (data.success) {
-                    showMessage(messageEl, '位置保存成功', 'success');
-                    renderUtilities(data.location, data.utilities);
-                } else {
-                    showMessage(messageEl, data.message, 'error');
+                if (!provinceInput || !cityInput || !districtInput || !addressInput) {
+                    showMessage(messageEl, '表单元素缺失', 'error');
+                    return;
                 }
-            } catch (error) {
-                showMessage(messageEl, '网络错误，请稍后重试', 'error');
-                console.error('Save location error:', error);
-            }
-        });
+                
+                const province = provinceInput.value.trim();
+                const city = cityInput.value.trim();
+                const district = districtInput.value.trim();
+                const address = addressInput.value.trim();
+                
+                if (!province || !city || !district || !address) {
+                    showMessage(messageEl, '请填写所有位置信息', 'error');
+                    return;
+                }
+                
+                const location = {
+                    province,
+                    city,
+                    district,
+                    address,
+                    fullAddress: `${province}${city}${district}${address}`
+                };
+                
+                try {
+                    const response = await fetch(`${API_BASE}/api/location`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ userId: currentUserId, location })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        showMessage(messageEl, '位置保存成功', 'success');
+                        renderUtilities(data.location, data.utilities);
+                    } else {
+                        showMessage(messageEl, data.message, 'error');
+                    }
+                } catch (error) {
+                    showMessage(messageEl, '网络错误，请稍后重试', 'error');
+                    console.error('保存位置错误:', error);
+                }
+            });
+        }
+    } catch (error) {
+        console.error('initUtilitiesModule() 执行过程中发生错误:', error);
     }
 }
 
@@ -322,13 +542,18 @@ async function loadSavedLocation() {
         if (data.success) {
             renderUtilities(data.location, data.utilities);
             
-            document.getElementById('province').value = data.location.province || '';
-            document.getElementById('city').value = data.location.city || '';
-            document.getElementById('district').value = data.location.district || '';
-            document.getElementById('address').value = data.location.address || '';
+            const provinceInput = document.getElementById('province');
+            const cityInput = document.getElementById('city');
+            const districtInput = document.getElementById('district');
+            const addressInput = document.getElementById('address');
+            
+            if (provinceInput) provinceInput.value = data.location.province || '';
+            if (cityInput) cityInput.value = data.location.city || '';
+            if (districtInput) districtInput.value = data.location.district || '';
+            if (addressInput) addressInput.value = data.location.address || '';
         }
     } catch (error) {
-        console.log('No saved location found');
+        console.log('没有找到保存的位置');
     }
 }
 
@@ -345,54 +570,73 @@ function renderUtilities(location, utilities) {
     }
     
     if (utilities) {
-        document.getElementById('water-amount').textContent = utilities.water?.amount?.toFixed(2) || '--';
-        document.getElementById('water-due').textContent = utilities.water?.dueDate || '--';
-        document.getElementById('electricity-amount').textContent = utilities.electricity?.amount?.toFixed(2) || '--';
-        document.getElementById('electricity-due').textContent = utilities.electricity?.dueDate || '--';
-        document.getElementById('gas-amount').textContent = utilities.gas?.amount?.toFixed(2) || '--';
-        document.getElementById('gas-due').textContent = utilities.gas?.dueDate || '--';
+        const waterAmount = document.getElementById('water-amount');
+        const waterDue = document.getElementById('water-due');
+        const electricityAmount = document.getElementById('electricity-amount');
+        const electricityDue = document.getElementById('electricity-due');
+        const gasAmount = document.getElementById('gas-amount');
+        const gasDue = document.getElementById('gas-due');
+        
+        if (waterAmount) waterAmount.textContent = utilities.water?.amount?.toFixed(2) || '--';
+        if (waterDue) waterDue.textContent = utilities.water?.dueDate || '--';
+        if (electricityAmount) electricityAmount.textContent = utilities.electricity?.amount?.toFixed(2) || '--';
+        if (electricityDue) electricityDue.textContent = utilities.electricity?.dueDate || '--';
+        if (gasAmount) gasAmount.textContent = utilities.gas?.amount?.toFixed(2) || '--';
+        if (gasDue) gasDue.textContent = utilities.gas?.dueDate || '--';
     }
 }
 
 function initMealsModule() {
-    const preferenceForm = document.getElementById('meal-preference-form');
-    const messageEl = document.getElementById('meals-message');
+    console.log('initMealsModule() 开始执行');
     
-    loadAllFoods();
-    
-    if (preferenceForm) {
-        preferenceForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const preference = document.getElementById('meal-preference').value.trim();
-            
-            if (!preference) {
-                showMessage(messageEl, '请输入您的偏好', 'error');
-                return;
-            }
-            
-            try {
-                const response = await fetch(`${API_BASE}/api/meals/recommend`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ userId: currentUserId, preference })
-                });
+    try {
+        const preferenceForm = document.getElementById('meal-preference-form');
+        const messageEl = document.getElementById('meals-message');
+        
+        loadAllFoods();
+        
+        if (preferenceForm) {
+            preferenceForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
                 
-                const data = await response.json();
-                
-                if (data.success) {
-                    renderRecommendations(data.recommendations);
-                    showMessage(messageEl, data.message, 'success');
-                } else {
-                    showMessage(messageEl, data.message, 'error');
+                const preferenceInput = document.getElementById('meal-preference');
+                if (!preferenceInput) {
+                    showMessage(messageEl, '表单元素缺失', 'error');
+                    return;
                 }
-            } catch (error) {
-                showMessage(messageEl, '网络错误，请稍后重试', 'error');
-                console.error('Get recommendations error:', error);
-            }
-        });
+                
+                const preference = preferenceInput.value.trim();
+                
+                if (!preference) {
+                    showMessage(messageEl, '请输入您的偏好', 'error');
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`${API_BASE}/api/meals/recommend`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ userId: currentUserId, preference })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        renderRecommendations(data.recommendations);
+                        showMessage(messageEl, data.message, 'success');
+                    } else {
+                        showMessage(messageEl, data.message, 'error');
+                    }
+                } catch (error) {
+                    showMessage(messageEl, '网络错误，请稍后重试', 'error');
+                    console.error('获取推荐错误:', error);
+                }
+            });
+        }
+    } catch (error) {
+        console.error('initMealsModule() 执行过程中发生错误:', error);
     }
 }
 
@@ -405,7 +649,7 @@ async function loadAllFoods() {
             renderFoodList(data.meals);
         }
     } catch (error) {
-        console.error('Load foods error:', error);
+        console.error('加载食物列表错误:', error);
     }
 }
 
@@ -451,53 +695,68 @@ function renderRecommendations(recommendations) {
 }
 
 function initPlansModule() {
-    const planForm = document.getElementById('plan-form');
-    const messageEl = document.getElementById('plans-message');
+    console.log('initPlansModule() 开始执行');
     
-    loadPlans();
-    
-    if (planForm) {
-        planForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const title = document.getElementById('plan-title').value.trim();
-            const priority = document.getElementById('plan-priority').value;
-            const description = document.getElementById('plan-description').value.trim();
-            
-            if (!title) {
-                showMessage(messageEl, '请输入计划标题', 'error');
-                return;
-            }
-            
-            const plan = {
-                title,
-                priority,
-                description
-            };
-            
-            try {
-                const response = await fetch(`${API_BASE}/api/plans`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ userId: currentUserId, plan })
-                });
+    try {
+        const planForm = document.getElementById('plan-form');
+        const messageEl = document.getElementById('plans-message');
+        
+        loadPlans();
+        
+        if (planForm) {
+            planForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
                 
-                const data = await response.json();
+                const titleInput = document.getElementById('plan-title');
+                const priorityInput = document.getElementById('plan-priority');
+                const descriptionInput = document.getElementById('plan-description');
                 
-                if (data.success) {
-                    showMessage(messageEl, '计划添加成功', 'success');
-                    planForm.reset();
-                    loadPlans();
-                } else {
-                    showMessage(messageEl, data.message, 'error');
+                if (!titleInput || !priorityInput) {
+                    showMessage(messageEl, '表单元素缺失', 'error');
+                    return;
                 }
-            } catch (error) {
-                showMessage(messageEl, '网络错误，请稍后重试', 'error');
-                console.error('Add plan error:', error);
-            }
-        });
+                
+                const title = titleInput.value.trim();
+                const priority = priorityInput.value;
+                const description = descriptionInput ? descriptionInput.value.trim() : '';
+                
+                if (!title) {
+                    showMessage(messageEl, '请输入计划标题', 'error');
+                    return;
+                }
+                
+                const plan = {
+                    title,
+                    priority,
+                    description
+                };
+                
+                try {
+                    const response = await fetch(`${API_BASE}/api/plans`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ userId: currentUserId, plan })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        showMessage(messageEl, '计划添加成功', 'success');
+                        planForm.reset();
+                        loadPlans();
+                    } else {
+                        showMessage(messageEl, data.message, 'error');
+                    }
+                } catch (error) {
+                    showMessage(messageEl, '网络错误，请稍后重试', 'error');
+                    console.error('添加计划错误:', error);
+                }
+            });
+        }
+    } catch (error) {
+        console.error('initPlansModule() 执行过程中发生错误:', error);
     }
 }
 
@@ -510,7 +769,7 @@ async function loadPlans() {
             renderPlans(data.plans);
         }
     } catch (error) {
-        console.error('Load plans error:', error);
+        console.error('加载计划错误:', error);
     }
 }
 
@@ -569,7 +828,7 @@ async function togglePlan(planId, isCompleted) {
             loadPlans();
         }
     } catch (error) {
-        console.error('Toggle plan error:', error);
+        console.error('切换计划状态错误:', error);
     }
 }
 
@@ -587,38 +846,48 @@ async function deletePlan(planId) {
             loadPlans();
         }
     } catch (error) {
-        console.error('Delete plan error:', error);
+        console.error('删除计划错误:', error);
     }
 }
 
 function initWorkoutModule() {
-    const daySelector = document.getElementById('day-selector');
+    console.log('initWorkoutModule() 开始执行');
     
-    const today = new Date();
-    const dayIndex = today.getDay();
-    const dayNames = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-    const todayName = dayNames[dayIndex];
-    
-    if (daySelector) {
-        const dayBtns = daySelector.querySelectorAll('.day-btn');
-        dayBtns.forEach(btn => {
-            btn.addEventListener('click', function() {
-                dayBtns.forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                loadWorkout(this.dataset.day);
+    try {
+        const daySelector = document.getElementById('day-selector');
+        
+        const today = new Date();
+        const dayIndex = today.getDay();
+        const dayNames = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        const todayName = dayNames[dayIndex];
+        
+        if (daySelector) {
+            const dayBtns = daySelector.querySelectorAll('.day-btn');
+            dayBtns.forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    dayBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    loadWorkout(this.dataset.day);
+                });
+                
+                if (btn.dataset.day === todayName) {
+                    btn.classList.add('active');
+                }
             });
-            
-            if (btn.dataset.day === todayName) {
-                btn.classList.add('active');
-            }
-        });
+        }
+        
+        loadWorkout(todayName);
+    } catch (error) {
+        console.error('initWorkoutModule() 执行过程中发生错误:', error);
     }
-    
-    loadWorkout(todayName);
 }
 
 async function loadWorkout(day) {
-    document.getElementById('current-workout-day').textContent = `${day}训练计划`;
+    const dayTitle = document.getElementById('current-workout-day');
+    if (dayTitle) {
+        dayTitle.textContent = `${day}训练计划`;
+    }
     
     try {
         const response = await fetch(`${API_BASE}/api/workout/${day}`);
@@ -628,7 +897,7 @@ async function loadWorkout(day) {
             renderWorkout(data.workout);
         }
     } catch (error) {
-        console.error('Load workout error:', error);
+        console.error('加载训练计划错误:', error);
     }
 }
 
@@ -668,46 +937,58 @@ function renderWorkout(workout) {
 }
 
 function initBusesModule() {
-    const busForm = document.getElementById('bus-favorite-form');
-    const messageEl = document.getElementById('buses-message');
+    console.log('initBusesModule() 开始执行');
     
-    loadAllBuses();
-    loadFavorites();
-    
-    if (busForm) {
-        busForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const busName = document.getElementById('bus-select').value;
-            
-            if (!busName) {
-                showMessage(messageEl, '请选择公交线路', 'error');
-                return;
-            }
-            
-            try {
-                const response = await fetch(`${API_BASE}/api/buses/favorites`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ userId: currentUserId, busName })
-                });
+    try {
+        const busForm = document.getElementById('bus-favorite-form');
+        const messageEl = document.getElementById('buses-message');
+        
+        loadAllBuses();
+        loadFavorites();
+        
+        if (busForm) {
+            busForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
                 
-                const data = await response.json();
-                
-                if (data.success) {
-                    showMessage(messageEl, '公交收藏成功', 'success');
-                    busForm.reset();
-                    loadFavorites();
-                } else {
-                    showMessage(messageEl, data.message, 'error');
+                const busSelect = document.getElementById('bus-select');
+                if (!busSelect) {
+                    showMessage(messageEl, '表单元素缺失', 'error');
+                    return;
                 }
-            } catch (error) {
-                showMessage(messageEl, '网络错误，请稍后重试', 'error');
-                console.error('Add favorite bus error:', error);
-            }
-        });
+                
+                const busName = busSelect.value;
+                
+                if (!busName) {
+                    showMessage(messageEl, '请选择公交线路', 'error');
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`${API_BASE}/api/buses/favorites`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ userId: currentUserId, busName })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        showMessage(messageEl, '公交收藏成功', 'success');
+                        busForm.reset();
+                        loadFavorites();
+                    } else {
+                        showMessage(messageEl, data.message, 'error');
+                    }
+                } catch (error) {
+                    showMessage(messageEl, '网络错误，请稍后重试', 'error');
+                    console.error('添加收藏公交错误:', error);
+                }
+            });
+        }
+    } catch (error) {
+        console.error('initBusesModule() 执行过程中发生错误:', error);
     }
 }
 
@@ -721,7 +1002,7 @@ async function loadAllBuses() {
             renderAllBuses(data.buses);
         }
     } catch (error) {
-        console.error('Load buses error:', error);
+        console.error('加载公交列表错误:', error);
     }
 }
 
@@ -758,7 +1039,7 @@ async function loadFavorites() {
             renderFavorites(data.favorites);
         }
     } catch (error) {
-        console.error('Load favorites error:', error);
+        console.error('加载收藏公交错误:', error);
     }
 }
 
@@ -798,13 +1079,19 @@ async function removeFavorite(busName) {
             loadFavorites();
         }
     } catch (error) {
-        console.error('Remove favorite error:', error);
+        console.error('取消收藏错误:', error);
     }
 }
 
 function initDatesModule() {
-    loadAllDates();
-    loadModuleDates();
+    console.log('initDatesModule() 开始执行');
+    
+    try {
+        loadAllDates();
+        loadModuleDates();
+    } catch (error) {
+        console.error('initDatesModule() 执行过程中发生错误:', error);
+    }
 }
 
 async function loadAllDates() {
@@ -816,7 +1103,7 @@ async function loadAllDates() {
             renderAllDates(data.dates);
         }
     } catch (error) {
-        console.error('Load dates error:', error);
+        console.error('加载日期列表错误:', error);
     }
 }
 
@@ -830,7 +1117,7 @@ async function loadModuleDates() {
             renderModuleUpcomingDates(data.upcoming);
         }
     } catch (error) {
-        console.error('Load module dates error:', error);
+        console.error('加载模块日期错误:', error);
     }
 }
 
@@ -896,3 +1183,5 @@ function renderModuleUpcomingDates(dates) {
         </div>
     `).join('');
 }
+
+console.log('app.js 脚本加载完成');

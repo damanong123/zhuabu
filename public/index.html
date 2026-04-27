@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生活服务平台</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="main-container">
+        <header class="header">
+            <div class="header-left">
+                <h1>生活服务平台</h1>
+                <span class="header-hint">💡 点击左侧导航栏可随时切换功能模块</span>
+            </div>
+            <div class="header-right">
+                <span id="current-user">欢迎，用户</span>
+                <button id="logout-btn" class="btn btn-secondary btn-sm">退出登录</button>
+            </div>
+        </header>
+        
+        <nav class="sidebar">
+            <ul class="nav-menu">
+                <li class="nav-item active" data-module="dashboard">
+                    <span class="nav-icon">🏠</span>
+                    <span class="nav-text">首页</span>
+                </li>
+                <li class="nav-item" data-module="utilities">
+                    <span class="nav-icon">💡</span>
+                    <span class="nav-text">生活缴费</span>
+                </li>
+                <li class="nav-item" data-module="meals">
+                    <span class="nav-icon">🍽️</span>
+                    <span class="nav-text">餐食推荐</span>
+                </li>
+                <li class="nav-item" data-module="plans">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-text">今日规划</span>
+                </li>
+                <li class="nav-item" data-module="workout">
+                    <span class="nav-icon">💪</span>
+                    <span class="nav-text">健身日程</span>
+                </li>
+                <li class="nav-item" data-module="buses">
+                    <span class="nav-icon">🚌</span>
+                    <span class="nav-text">公交提醒</span>
+                </li>
+                <li class="nav-item" data-module="dates">
+                    <span class="nav-icon">📅</span>
+                    <span class="nav-text">日期提醒</span>
+                </li>
+            </ul>
+        </nav>
+        
+        <main class="content">
+            <div id="module-dashboard" class="module active">
+                <div class="module-header">
+                    <h2>首页概览</h2>
+                    <p class="module-desc">您的生活服务中心</p>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <div class="quick-card" onclick="navigateToModule('utilities')">
+                        <div class="card-icon">💡</div>
+                        <div class="card-content">
+                            <h3>生活缴费</h3>
+                            <p>水费、电费、燃气费一站式查询</p>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-card" onclick="navigateToModule('meals')">
+                        <div class="card-icon">🍽️</div>
+                        <div class="card-content">
+                            <h3>餐食推荐</h3>
+                            <p>根据您的喜好推荐今日菜单</p>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-card" onclick="navigateToModule('plans')">
+                        <div class="card-icon">📋</div>
+                        <div class="card-content">
+                            <h3>今日规划</h3>
+                            <p>管理您的日程和待办事项</p>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-card" onclick="navigateToModule('workout')">
+                        <div class="card-icon">💪</div>
+                        <div class="card-content">
+                            <h3>健身日程</h3>
+                            <p>查看今日待训练事项</p>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-card" onclick="navigateToModule('buses')">
+                        <div class="card-icon">🚌</div>
+                        <div class="card-content">
+                            <h3>公交提醒</h3>
+                            <p>收藏公交的最近时刻表</p>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-card" onclick="navigateToModule('dates')">
+                        <div class="card-icon">📅</div>
+                        <div class="card-content">
+                            <h3>日期提醒</h3>
+                            <p>重要日期和纪念日提醒</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="dashboard-widgets">
+                    <div class="widget">
+                        <h3>今日重要日期</h3>
+                        <div id="today-dates">
+                            <p class="loading">加载中...</p>
+                        </div>
+                    </div>
+                    
+                    <div class="widget">
+                        <h3>即将到来</h3>
+                        <div id="upcoming-dates">
+                            <p class="loading">加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="module-utilities" class="module">
+                <div class="module-header">
+                    <h2>生活缴费</h2>
+                    <p class="module-desc">设置位置后即可查询当前的水费、电费、燃气费</p>
+                </div>
+                
+                <div class="location-section">
+                    <h3>设置住宿位置</h3>
+                    <form id="location-form" class="location-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="province">省份</label>
+                                <input type="text" id="province" name="province" placeholder="例如：广东省" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="city">城市</label>
+                                <input type="text" id="city" name="city" placeholder="例如：深圳市" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="district">区/县</label>
+                                <input type="text" id="district" name="district" placeholder="例如：南山区" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="address">详细地址</label>
+                                <input type="text" id="address" name="address" placeholder="例如：科技园南路88号" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">保存位置</button>
+                    </form>
+                </div>
+                
+                <div id="utilities-section" class="utilities-section hidden">
+                    <h3>当前缴费信息</h3>
+                    <p class="current-location">当前位置：<span id="current-location-text">未设置</span></p>
+                    
+                    <div class="utilities-grid">
+                        <div class="utility-card">
+                            <div class="utility-icon">💧</div>
+                            <div class="utility-content">
+                                <h4>水费</h4>
+                                <p class="amount">¥<span id="water-amount">--</span></p>
+                                <p class="due-date">到期日期：<span id="water-due">--</span></p>
+                            </div>
+                            <button class="btn btn-primary btn-sm">立即缴费</button>
+                        </div>
+                        
+                        <div class="utility-card">
+                            <div class="utility-icon">⚡</div>
+                            <div class="utility-content">
+                                <h4>电费</h4>
+                                <p class="amount">¥<span id="electricity-amount">--</span></p>
+                                <p class="due-date">到期日期：<span id="electricity-due">--</span></p>
+                            </div>
+                            <button class="btn btn-primary btn-sm">立即缴费</button>
+                        </div>
+                        
+                        <div class="utility-card">
+                            <div class="utility-icon">🔥</div>
+                            <div class="utility-content">
+                                <h4>燃气费</h4>
+                                <p class="amount">¥<span id="gas-amount">--</span></p>
+                                <p class="due-date">到期日期：<span id="gas-due">--</span></p>
+                            </div>
+                            <button class="btn btn-primary btn-sm">立即缴费</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="utilities-message" class="message"></div>
+            </div>
+            
+            <div id="module-meals" class="module">
+                <div class="module-header">
+                    <h2>餐食推荐</h2>
+                    <p class="module-desc">输入您想吃的菜，我们将为您推荐今日菜单</p>
+                </div>
+                
+                <div class="preference-section">
+                    <form id="meal-preference-form" class="meal-form">
+                        <div class="form-group">
+                            <label for="meal-preference">您今天想吃什么？</label>
+                            <input type="text" id="meal-preference" name="preference" placeholder="例如：肉、蔬菜、辣、清淡等" required>
+                            <p class="hint">可以输入关键词，如：肉类、蔬菜、辣、清淡、川菜等</p>
+                        </div>
+                        <button type="submit" class="btn btn-primary">获取推荐</button>
+                    </form>
+                </div>
+                
+                <div id="meal-recommendations" class="recommendations-section hidden">
+                    <h3>为您推荐</h3>
+                    <div id="recommendations-grid" class="recommendations-grid">
+                    </div>
+                </div>
+                
+                <div class="food-list-section">
+                    <h3>全部菜品</h3>
+                    <div id="all-foods" class="food-list">
+                        <p class="loading">加载中...</p>
+                    </div>
+                </div>
+                
+                <div id="meals-message" class="message"></div>
+            </div>
+            
+            <div id="module-plans" class="module">
+                <div class="module-header">
+                    <h2>今日规划</h2>
+                    <p class="module-desc">管理您的日程规划和待办事项</p>
+                </div>
+                
+                <div class="add-plan-section">
+                    <h3>添加新计划</h3>
+                    <form id="plan-form" class="plan-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="plan-title">计划标题</label>
+                                <input type="text" id="plan-title" name="title" placeholder="例如：完成API指标" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="plan-priority">优先级</label>
+                                <select id="plan-priority" name="priority">
+                                    <option value="high">高</option>
+                                    <option value="medium" selected>中</option>
+                                    <option value="low">低</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="plan-description">详细描述</label>
+                            <textarea id="plan-description" name="description" rows="3" placeholder="输入详细内容..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">添加计划</button>
+                    </form>
+                </div>
+                
+                <div class="plans-list-section">
+                    <h3>我的计划</h3>
+                    <div id="plans-list" class="plans-list">
+                        <p class="empty-state">暂无计划，添加一个吧！</p>
+                    </div>
+                </div>
+                
+                <div id="plans-message" class="message"></div>
+            </div>
+            
+            <div id="module-workout" class="module">
+                <div class="module-header">
+                    <h2>健身日程</h2>
+                    <p class="module-desc">查看今日待训练事项</p>
+                </div>
+                
+                <div class="workout-selector">
+                    <h3>选择日期</h3>
+                    <div class="day-selector" id="day-selector">
+                        <button class="day-btn" data-day="星期一">周一</button>
+                        <button class="day-btn" data-day="星期二">周二</button>
+                        <button class="day-btn" data-day="星期三">周三</button>
+                        <button class="day-btn" data-day="星期四">周四</button>
+                        <button class="day-btn" data-day="星期五">周五</button>
+                        <button class="day-btn" data-day="星期六">周六</button>
+                        <button class="day-btn" data-day="星期日">周日</button>
+                    </div>
+                </div>
+                
+                <div id="workout-section" class="workout-section">
+                    <h3 id="current-workout-day">今日训练计划</h3>
+                    <div id="workout-list" class="workout-list">
+                        <p class="loading">加载中...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="module-buses" class="module">
+                <div class="module-header">
+                    <h2>公交提醒</h2>
+                    <p class="module-desc">收藏您常坐的公交车，查看最近时刻表</p>
+                </div>
+                
+                <div class="add-bus-section">
+                    <h3>添加收藏公交</h3>
+                    <form id="bus-favorite-form" class="bus-form">
+                        <div class="form-group">
+                            <label for="bus-select">选择公交线路</label>
+                            <select id="bus-select" name="busName">
+                                <option value="">请选择公交线路</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">添加收藏</button>
+                    </form>
+                </div>
+                
+                <div class="favorites-section">
+                    <h3>我的收藏公交</h3>
+                    <div id="favorites-list" class="favorites-list">
+                        <p class="empty-state">暂无收藏的公交线路</p>
+                    </div>
+                </div>
+                
+                <div class="all-buses-section">
+                    <h3>全部公交线路</h3>
+                    <div id="all-buses" class="buses-grid">
+                        <p class="loading">加载中...</p>
+                    </div>
+                </div>
+                
+                <div id="buses-message" class="message"></div>
+            </div>
+            
+            <div id="module-dates" class="module">
+                <div class="module-header">
+                    <h2>日期提醒</h2>
+                    <p class="module-desc">查看重要日期和纪念日</p>
+                </div>
+                
+                <div class="today-dates-section">
+                    <h3>今日重要日期</h3>
+                    <div id="module-today-dates" class="dates-list">
+                        <p class="loading">加载中...</p>
+                    </div>
+                </div>
+                
+                <div class="upcoming-dates-section">
+                    <h3>即将到来</h3>
+                    <div id="module-upcoming-dates" class="dates-list">
+                        <p class="loading">加载中...</p>
+                    </div>
+                </div>
+                
+                <div class="all-dates-section">
+                    <h3>全部重要日期</h3>
+                    <div id="all-dates" class="dates-grid">
+                        <p class="loading">加载中...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="js/app.js"></script>
+</body>
+</html>
